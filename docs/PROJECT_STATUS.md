@@ -1,0 +1,61 @@
+# ProofLoop: Project Status
+
+_Last updated: Phase 2, Stage A_
+
+## Overview
+
+ProofLoop is a MERN application (React + Vite + Tailwind, Node + Express, MongoDB Atlas + Mongoose, JWT + bcrypt).
+
+## Phases
+
+| Phase | Scope                                                                                                   | Status      |
+| ----- | ------------------------------------------------------------------------------------------------------- | ----------- |
+| 1     | Project foundation: Vite client, Express server, MongoDB connection, health checks, status dashboard    | Done        |
+| 2     | Authentication: customer and worker registration, login/logout, JWT, role enforcement, protected routes | In progress |
+| 3+    | Job management and later modules                                                                        | Not started |
+
+## Phase 2 stages
+
+| Stage | Content                                                      | Status                  |
+| ----- | ------------------------------------------------------------ | ----------------------- |
+| A     | Backend config, User model, error handling, test setup       | Done                    |
+| B     | Register, login, logout endpoints, validators, rate limiting | Done (80 tests passing) |
+| C     | Auth middleware, role authorization, `/api/auth/me`          | Not started             |
+| D     | Frontend foundation: router, API layer, AuthContext          | Not started             |
+| E     | Login, register and dashboard pages, protected routes        | Not started             |
+| F     | Security review and final status update                      | Not started             |
+
+## Key decisions
+
+- JWT is stored in an httpOnly cookie (not localStorage). Token contains only the user id.
+- Roles (`customer`, `worker`) are set by the server at registration and can never be changed. They are read from the database on every request.
+- Passwords are hashed with bcrypt (`bcryptjs`, cost 12; cost 4 in tests only).
+- Native `fetch` is used on the frontend (no Axios).
+- Tests run against a separate database whose name must end in `_test`.
+- Database indexes (such as the unique email index) are built explicitly after connecting (`ensureIndexes` in `db.js`), because Mongoose's automatic index build fails silently when `bufferCommands` is off and models load before the connection. A failure to build indexes stops the server.
+
+## Environment variables (server/.env)
+
+| Name                  | Purpose                                                           |
+| --------------------- | ----------------------------------------------------------------- |
+| `NODE_ENV`            | development, test or production                                   |
+| `PORT`                | API port (default 5000)                                           |
+| `CLIENT_URL`          | Frontend origin for CORS                                          |
+| `MONGO_URI`           | MongoDB Atlas connection string                                   |
+| `MONGO_URI_TEST`      | Test database connection string (database name ends with `_test`) |
+| `JWT_SECRET`          | Random secret, at least 32 characters. Never commit or share it   |
+| `JWT_EXPIRES_IN_DAYS` | Session length in days (default 7)                                |
+
+## Commands
+
+```bash
+npm run install:all   # install root, server and client dependencies
+npm run dev           # run client and server together (from project root)
+cd server && npm test # run backend tests
+```
+
+## Known limitations
+
+- A stateless JWT cannot be revoked before it expires (a `tokenVersion` field could address this later).
+- No email verification or password reset yet (needs an email service).
+- No refresh tokens.

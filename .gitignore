@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+
+# Environment variables and secrets (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+secrets/
+
+# Build output
+dist/
+build/
+out/
+coverage/
+.vite/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# TypeScript / tooling caches
+*.tsbuildinfo
+.cache/
+.eslintcache
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor settings (keep shared extension recommendations only)
+.vscode/*
+!.vscode/extensions.json
+.idea/
