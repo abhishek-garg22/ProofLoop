@@ -33,6 +33,7 @@ ProofLoop is a MERN application (React + Vite + Tailwind, Node + Express, MongoD
 - Native `fetch` is used on the frontend (no Axios).
 - Tests run against a separate database whose name must end in `_test`.
 - Database indexes (such as the unique email index) are built explicitly after connecting (`ensureIndexes` in `db.js`), because Mongoose's automatic index build fails silently when `bufferCommands` is off and models load before the connection. A failure to build indexes stops the server.
+- `authenticate` reads the session from the httpOnly cookie only (Authorization headers are ignored), loads the user and role from the database on every request, and clears stale cookies on failure. `authorize(...roles)` runs on the server after `authenticate` and fails closed.
 
 ## Environment variables (server/.env)
 
