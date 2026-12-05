@@ -114,3 +114,14 @@ export const logout = (req, res) => {
   clearAuthCookie(res);
   res.status(200).json({ message: "Logged out successfully" });
 };
+
+// GET /api/auth/me  (protected: the route runs the authenticate middleware first)
+//
+// authenticate has already verified the cookie and loaded this user from MongoDB,
+// so there is nothing more to look up. The password hash is never loaded, and the
+// token is never included in the response.
+export const getMe = (req, res) => {
+  // This is personal data: tell browsers and proxies not to keep a copy.
+  res.set("Cache-Control", "no-store");
+  res.status(200).json({ user: req.user });
+};

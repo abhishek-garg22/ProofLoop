@@ -34,6 +34,7 @@ ProofLoop is a MERN application (React + Vite + Tailwind, Node + Express, MongoD
 - Tests run against a separate database whose name must end in `_test`.
 - Database indexes (such as the unique email index) are built explicitly after connecting (`ensureIndexes` in `db.js`), because Mongoose's automatic index build fails silently when `bufferCommands` is off and models load before the connection. A failure to build indexes stops the server.
 - `authenticate` reads the session from the httpOnly cookie only (Authorization headers are ignored), loads the user and role from the database on every request, and clears stale cookies on failure. `authorize(...roles)` runs on the server after `authenticate` and fails closed.
+- `GET /api/auth/me` returns the current user from the database (with a `no-store` cache header). It is the endpoint the frontend will call on startup to restore the session after a page refresh.
 
 ## Environment variables (server/.env)
 
