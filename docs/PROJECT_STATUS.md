@@ -38,6 +38,7 @@ ProofLoop is a MERN application (React + Vite + Tailwind, Node + Express, MongoD
 - Security headers are set by `helmet` on every response, including errors.
 - State-changing requests (POST, PUT, PATCH, DELETE) that carry an `Origin` header must match `CLIENT_URL`, otherwise 403. Requests without an `Origin` header (curl, tests, mobile apps) are allowed, since only browsers send it. This adds to SameSite cookies as CSRF protection.
 - The general API limiter, like the login and register limiters, is bypassed in test mode.
+- All frontend requests go through `client/src/services/api.js` (native fetch, relative `/api` paths via the Vite proxy). Failures become `ApiRequestError` objects carrying the status and per-field errors. JavaScript never sees the session token, since it lives in an httpOnly cookie.
 
 ## Environment variables (server/.env)
 
@@ -58,6 +59,14 @@ npm run install:all   # install root, server and client dependencies
 npm run dev           # run client and server together (from project root)
 cd server && npm test # run backend tests
 ```
+
+## Frontend routes (so far)
+
+| Path          | Page                                                            |
+| ------------- | --------------------------------------------------------------- |
+| `/`           | redirects to `/status` (temporary, until the login pages exist) |
+| `/status`     | health dashboard (API and database status)                      |
+| anything else | "Page not found"                                                |
 
 ## Known limitations
 
