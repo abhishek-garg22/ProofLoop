@@ -40,3 +40,13 @@ export const loginLimiter = createRateLimiter({
   message: "Too many login attempts. Please try again in a few minutes.",
   skip: skipInTests,
 });
+
+// General limit for the whole API: 300 requests per 15 minutes per IP.
+// This is a safety net against scripts hammering the server. A person using the app
+// stays far below it. The stricter login and register limits above still apply on top.
+export const apiLimiter = createRateLimiter({
+  windowMs: 15 * MINUTE,
+  limit: 300,
+  message: "Too many requests. Please slow down and try again shortly.",
+  skip: skipInTests,
+});

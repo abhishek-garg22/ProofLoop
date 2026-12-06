@@ -16,14 +16,14 @@ ProofLoop is a MERN application (React + Vite + Tailwind, Node + Express, MongoD
 
 ## Phase 2 stages
 
-| Stage | Content                                                      | Status                  |
-| ----- | ------------------------------------------------------------ | ----------------------- |
-| A     | Backend config, User model, error handling, test setup       | Done                    |
-| B     | Register, login, logout endpoints, validators, rate limiting | Done (80 tests passing) |
-| C     | Auth middleware, role authorization, `/api/auth/me`          | Not started             |
-| D     | Frontend foundation: router, API layer, AuthContext          | Not started             |
-| E     | Login, register and dashboard pages, protected routes        | Not started             |
-| F     | Security review and final status update                      | Not started             |
+| Stage | Content                                                      | Status                |
+| ----- | ------------------------------------------------------------ | --------------------- |
+| A     | Backend config, User model, error handling, test setup       | Done                  |
+| B     | Register, login, logout endpoints, validators, rate limiting | Done (80 tests pass)  |
+| C     | Auth middleware, role authorization, `/api/auth/me`          | Done (120 tests pass) |
+| D     | Frontend foundation: router, API layer, AuthContext          | Not started           |
+| E     | Login, register and dashboard pages, protected routes        | Not started           |
+| F     | Security review and final status update                      | Not started           |
 
 ## Key decisions
 
@@ -35,18 +35,21 @@ ProofLoop is a MERN application (React + Vite + Tailwind, Node + Express, MongoD
 - Database indexes (such as the unique email index) are built explicitly after connecting (`ensureIndexes` in `db.js`), because Mongoose's automatic index build fails silently when `bufferCommands` is off and models load before the connection. A failure to build indexes stops the server.
 - `authenticate` reads the session from the httpOnly cookie only (Authorization headers are ignored), loads the user and role from the database on every request, and clears stale cookies on failure. `authorize(...roles)` runs on the server after `authenticate` and fails closed.
 - `GET /api/auth/me` returns the current user from the database (with a `no-store` cache header). It is the endpoint the frontend will call on startup to restore the session after a page refresh.
+- Security headers are set by `helmet` on every response, including errors.
+- State-changing requests (POST, PUT, PATCH, DELETE) that carry an `Origin` header must match `CLIENT_URL`, otherwise 403. Requests without an `Origin` header (curl, tests, mobile apps) are allowed, since only browsers send it. This adds to SameSite cookies as CSRF protection.
+- The general API limiter, like the login and register limiters, is bypassed in test mode.
 
 ## Environment variables (server/.env)
 
-| Name                  | Purpose                                                           |
-| --------------------- | ----------------------------------------------------------------- |
-| `NODE_ENV`            | development, test or production                                   |
-| `PORT`                | API port (default 5000)                                           |
-| `CLIENT_URL`          | Frontend origin for CORS                                          |
-| `MONGO_URI`           | MongoDB Atlas connection string                                   |
-| `MONGO_URI_TEST`      | Test database connection string (database name ends with `_test`) |
-| `JWT_SECRET`          | Random secret, at least 32 characters. Never commit or share it   |
-| `JWT_EXPIRES_IN_DAYS` | Session length in days (default 7)                                |
+| Name                  | Purpose                                                                                                   |
+| --------------------- | --------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`            | development, test or production                                                                           |
+| `PORT`                | API port (default 5000)                                                                                   |
+| `CLIENT_URL`          | Exact origin of the frontend, without a trailing slash. Used for the CORS allow-list and the Origin check |
+| `MONGO_URI`           | MongoDB Atlas connection string                                                                           |
+| `MONGO_URI_TEST`      | Test database connection string (database name ends with `_test`)                                         |
+| `JWT_SECRET`          | Random secret, at least 32 characters. Never commit or share it                                           |
+| `JWT_EXPIRES_IN_DAYS` | Session length in days (default 7)                                                                        |
 
 ## Commands
 
