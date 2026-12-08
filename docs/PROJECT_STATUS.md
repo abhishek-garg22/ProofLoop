@@ -21,7 +21,7 @@ ProofLoop is a MERN application (React + Vite + Tailwind, Node + Express, MongoD
 | A     | Backend config, User model, error handling, test setup       | Done                  |
 | B     | Register, login, logout endpoints, validators, rate limiting | Done (80 tests pass)  |
 | C     | Auth middleware, role authorization, `/api/auth/me`          | Done (120 tests pass) |
-| D     | Frontend foundation: router, API layer, AuthContext          | Not started           |
+| D     | Frontend foundation: router, API layer, AuthContext          | Done                  |
 | E     | Login, register and dashboard pages, protected routes        | Not started           |
 | F     | Security review and final status update                      | Not started           |
 
@@ -39,6 +39,9 @@ ProofLoop is a MERN application (React + Vite + Tailwind, Node + Express, MongoD
 - State-changing requests (POST, PUT, PATCH, DELETE) that carry an `Origin` header must match `CLIENT_URL`, otherwise 403. Requests without an `Origin` header (curl, tests, mobile apps) are allowed, since only browsers send it. This adds to SameSite cookies as CSRF protection.
 - The general API limiter, like the login and register limiters, is bypassed in test mode.
 - All frontend requests go through `client/src/services/api.js` (native fetch, relative `/api` paths via the Vite proxy). Failures become `ApiRequestError` objects carrying the status and per-field errors. JavaScript never sees the session token, since it lives in an httpOnly cookie.
+- The frontend keeps only the user object (name, email, role, profile) in memory in `AuthProvider`. On every page load it calls `GET /api/auth/me` to restore the session, so a refresh keeps you logged in. Nothing auth-related is stored in localStorage or sessionStorage.
+- Frontend route guards (`ProtectedRoute`, `PublicOnlyRoute`) only control what is displayed. Access is enforced by the backend (`authenticate` and `authorize`). The page a visitor originally wanted is remembered in router state (not in the URL) and used after login.
+- A 401 on a normal API call ends the local session and shows "Your session has expired" on the login page. The login, register, logout and `/me` calls are exempt, because a 401 is expected there.
 
 ## Environment variables (server/.env)
 
@@ -62,11 +65,15 @@ cd server && npm test # run backend tests
 
 ## Frontend routes (so far)
 
-| Path          | Page                                                            |
-| ------------- | --------------------------------------------------------------- |
-| `/`           | redirects to `/status` (temporary, until the login pages exist) |
-| `/status`     | health dashboard (API and database status)                      |
-| anything else | "Page not found"                                                |
+| Path                  | Page                                                         | Access                                                   |
+| --------------------- | ------------------------------------------------------------ | -------------------------------------------------------- |
+| `/`                   | redirects to `/dashboard` when logged in, otherwise `/login` | public                                                   |
+| `/login`, `/register` | placeholder pages (final versions in Stage E)                | logged-out visitors only; logged-in users are redirected |
+| `/dashboard`          | placeholder dashboard with logout                            | any logged-in user                                       |
+| `/customer`           | placeholder customer area                                    | customers only                                           |
+| `/worker`             | placeholder service provider area                            | service providers only                                   |
+| `/status`             | health dashboard (API and database status)                   | public                                                   |
+| anything else         | "Page not found"                                             | public                                                   |
 
 ## Known limitations
 
