@@ -3,6 +3,7 @@ import { useAuth } from "./hooks/useAuth";
 import LoadingScreen from "./components/LoadingScreen";
 import ProtectedRoute from "./components/ProtectedRoute";
 import PublicOnlyRoute from "./components/PublicOnlyRoute";
+import AppLayout from "./components/AppLayout";
 import StatusPage from "./pages/StatusPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -38,17 +39,22 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
       </Route>
 
-      {/* Any logged-in user */}
+      {/* Logged-in pages, inside the app layout (header, navigation, logout) */}
       <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard" element={<DashboardPage />} />
-      </Route>
+        <Route element={<AppLayout />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
 
-      {/* Role-specific areas (the server enforces roles too) */}
-      <Route element={<ProtectedRoute allowedRoles={["customer"]} />}>
-        <Route path="/customer" element={<RoleAreaPage role="customer" />} />
-      </Route>
-      <Route element={<ProtectedRoute allowedRoles={["worker"]} />}>
-        <Route path="/worker" element={<RoleAreaPage role="worker" />} />
+          {/* Role-specific areas (the server enforces roles too) */}
+          <Route element={<ProtectedRoute allowedRoles={["customer"]} />}>
+            <Route
+              path="/customer"
+              element={<RoleAreaPage role="customer" />}
+            />
+          </Route>
+          <Route element={<ProtectedRoute allowedRoles={["worker"]} />}>
+            <Route path="/worker" element={<RoleAreaPage role="worker" />} />
+          </Route>
+        </Route>
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

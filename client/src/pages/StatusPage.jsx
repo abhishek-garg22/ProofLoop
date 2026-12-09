@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { getHealth, getDbHealth } from "../services/api";
 import StatusCard from "../components/StatusCard";
 
@@ -61,6 +62,15 @@ function StatusPage() {
             )}
           </StatusCard>
         </div>
+
+        <p className="mt-6 text-center text-sm text-slate-500">
+          <Link
+            to="/"
+            className="font-medium text-brand-700 underline hover:text-brand-600"
+          >
+            Back to ProofLoop
+          </Link>
+        </p>
       </div>
     </main>
   );

@@ -22,7 +22,7 @@ ProofLoop is a MERN application (React + Vite + Tailwind, Node + Express, MongoD
 | B     | Register, login, logout endpoints, validators, rate limiting | Done (80 tests pass)  |
 | C     | Auth middleware, role authorization, `/api/auth/me`          | Done (120 tests pass) |
 | D     | Frontend foundation: router, API layer, AuthContext          | Done                  |
-| E     | Login, register and dashboard pages, protected routes        | Not started           |
+| E     | Login, register and dashboard pages, protected routes        | Done                  |
 | F     | Security review and final status update                      | Not started           |
 
 ## Key decisions
@@ -42,6 +42,9 @@ ProofLoop is a MERN application (React + Vite + Tailwind, Node + Express, MongoD
 - The frontend keeps only the user object (name, email, role, profile) in memory in `AuthProvider`. On every page load it calls `GET /api/auth/me` to restore the session, so a refresh keeps you logged in. Nothing auth-related is stored in localStorage or sessionStorage.
 - Frontend route guards (`ProtectedRoute`, `PublicOnlyRoute`) only control what is displayed. Access is enforced by the backend (`authenticate` and `authorize`). The page a visitor originally wanted is remembered in router state (not in the URL) and used after login.
 - A 401 on a normal API call ends the local session and shows "Your session has expired" on the login page. The login, register, logout and `/me` calls are exempt, because a 401 is expected there.
+- The UI uses Tailwind only (brand color tokens in `client/src/index.css`) with a small set of reusable components in `client/src/components/ui/` (Button, FormField, Alert, Spinner). No UI library or icon package was added.
+- Forms validate in the browser first (`client/src/utils/validators.js`, mirroring the server rules) and then show the server's per-field errors next to the matching input (`client/src/utils/errors.js`). The server remains the authority.
+- Logged-in pages share `AppLayout` (header, navigation, logout). Role guards are nested inside it, so "Access denied" keeps the header.
 
 ## Environment variables (server/.env)
 
@@ -65,18 +68,20 @@ cd server && npm test # run backend tests
 
 ## Frontend routes (so far)
 
-| Path                  | Page                                                         | Access                                                   |
-| --------------------- | ------------------------------------------------------------ | -------------------------------------------------------- |
-| `/`                   | redirects to `/dashboard` when logged in, otherwise `/login` | public                                                   |
-| `/login`, `/register` | placeholder pages (final versions in Stage E)                | logged-out visitors only; logged-in users are redirected |
-| `/dashboard`          | placeholder dashboard with logout                            | any logged-in user                                       |
-| `/customer`           | placeholder customer area                                    | customers only                                           |
-| `/worker`             | placeholder service provider area                            | service providers only                                   |
-| `/status`             | health dashboard (API and database status)                   | public                                                   |
-| anything else         | "Page not found"                                             | public                                                   |
+| Path          | Page                                                         | Access                                                   |
+| ------------- | ------------------------------------------------------------ | -------------------------------------------------------- |
+| `/`           | redirects to `/dashboard` when logged in, otherwise `/login` | public                                                   |
+| `/login`      | login form                                                   | logged-out visitors only; logged-in users are redirected |
+| `/register`   | registration form (customer or service provider)             | logged-out visitors only                                 |
+| `/dashboard`  | profile overview                                             | any logged-in user                                       |
+| `/customer`   | customer area (placeholder content)                          | customers only                                           |
+| `/worker`     | service provider area (placeholder content)                  | service providers only                                   |
+| `/status`     | health dashboard (API and database status)                   | public                                                   |
+| anything else | "Page not found"                                             | public                                                   |
 
 ## Known limitations
 
 - A stateless JWT cannot be revoked before it expires (a `tokenVersion` field could address this later).
 - No email verification or password reset yet (needs an email service).
 - No refresh tokens.
+- There are no automated frontend tests yet (the backend has 120). Frontend behavior is verified with the manual checklist; Vitest and Testing Library could be added later.
