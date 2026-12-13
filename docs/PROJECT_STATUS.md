@@ -8,11 +8,12 @@ ProofLoop is a MERN application (React + Vite + Tailwind, Node + Express, MongoD
 
 ## Phases
 
-| Phase | Scope                                                                                                | Status      |
-| ----- | ---------------------------------------------------------------------------------------------------- | ----------- |
-| 1     | Project foundation: Vite client, Express server, MongoDB connection, health checks, status dashboard | Done        |
-| 2     | Authentication, application shell and security hardening                                             | Done        |
-| 3+    | Job management and later modules                                                                     | Not started |
+| Phase | Scope                                                                                                                 | Status      |
+| ----- | --------------------------------------------------------------------------------------------------------------------- | ----------- |
+| 1     | Project foundation: Vite client, Express server, MongoDB connection, health checks, status dashboard                  | Done        |
+| 2     | Authentication, application shell and security hardening                                                              | Done        |
+| 3     | Job management (see Phase 3 stages)                                                                                   | In progress |
+| 4+    | Agreements, milestones, evidence vault, disputes, notifications, messaging, admin, profiles, scope changes, analytics | Not started |
 
 ## Phase 2 stages
 
@@ -25,7 +26,17 @@ ProofLoop is a MERN application (React + Vite + Tailwind, Node + Express, MongoD
 | E     | Real login, registration and dashboard UI, reusable components                                         | Done   |
 | F     | Security review, dependency audit and documentation                                                    | Done   |
 
-## Test suite (120 backend tests)
+## Phase 3 stages (job management)
+
+| Stage | Content                                                                                | Status      |
+| ----- | -------------------------------------------------------------------------------------- | ----------- |
+| 3A    | Job model, validation and API (create, list, details, edit, publish, close), 184 tests | Done        |
+| 3B    | Job creation and job discovery frontend                                                | Not started |
+| 3C    | Applications and invitations                                                           | Not started |
+| 3D    | Customer and worker project dashboards                                                 | Not started |
+| 3E    | Search, filtering, pagination UI and final testing                                     | Not started |
+
+## Test suite (184 backend tests)
 
 | File                     | Tests |
 | ------------------------ | ----- |
@@ -41,6 +52,12 @@ ProofLoop is a MERN application (React + Vite + Tailwind, Node + Express, MongoD
 | `authorize.test.js`      | 8     |
 | `auth.me.test.js`        | 12    |
 | `security.test.js`       | 11    |
+| `job.model.test.js`      | 8     |
+| `jobValidators.test.js`  | 16    |
+| `jobs.create.test.js`    | 9     |
+| `jobs.access.test.js`    | 7     |
+| `jobs.read.test.js`      | 9     |
+| `jobs.update.test.js`    | 15    |
 
 The frontend is verified with a manual checklist, `npm run build` and `npm run lint`.
 
@@ -64,6 +81,12 @@ The frontend is verified with a manual checklist, `npm run build` and `npm run l
 - The frontend keeps only the user object in memory (`AuthProvider`). Route guards control what is displayed; the backend enforces access. A 401 on a normal API call ends the local session and shows "Your session has expired".
 - The UI uses Tailwind only (brand color tokens in `index.css`) with reusable components in `components/ui/`. Forms validate in the browser first (`utils/validators.js`, mirroring the server rules) and then show the server's per-field errors (`utils/errors.js`).
 - Dependency fixes are targeted and tested. `npm audit fix --force` is never used.
+- Jobs have the statuses draft, open, in_progress, completed and cancelled, with an explicit transition table (`jobConstants.js`). Closing a job sets it to cancelled. Completed and cancelled are final. Each change is recorded in the job's `statusHistory` (visible to the owner only).
+- Status changes are atomic: the database update only succeeds if the job is still in the status that was checked, so simultaneous requests cannot both win (tested).
+- Other customers' jobs, and jobs a worker may not see, return 404 (not 403), so job ids cannot be probed. A wrong role returns 403.
+- The server ignores any status, owner, publish date or history sent by the client.
+- Jobs are paginated (`?page=`, `?limit=`, default 10, maximum 50) and sorted newest first with the id as a tie-breaker.
+- `/api/jobs` accepts bodies up to 32 KB (all other routes stay at 10 KB), so long descriptions in non-English scripts are not rejected.
 
 ## Environment variables (`server/.env`)
 
@@ -89,15 +112,22 @@ cd client; npm run lint  # lint the frontend
 
 ## API endpoints
 
-| Method | Path                          | Access                                                    |
-| ------ | ----------------------------- | --------------------------------------------------------- |
-| GET    | `/api/health`                 | public                                                    |
-| GET    | `/api/health/db`              | public                                                    |
-| POST   | `/api/auth/register/customer` | public, rate-limited (20/hour per IP)                     |
-| POST   | `/api/auth/register/worker`   | public, rate-limited (20/hour per IP)                     |
-| POST   | `/api/auth/login`             | public, rate-limited (10 failed attempts / 15 min per IP) |
-| POST   | `/api/auth/logout`            | public (clears the cookie)                                |
-| GET    | `/api/auth/me`                | any logged-in user (customer or worker)                   |
+| Method | Path                          | Access                                                               |
+| ------ | ----------------------------- | -------------------------------------------------------------------- |
+| GET    | `/api/health`                 | public                                                               |
+| GET    | `/api/health/db`              | public                                                               |
+| POST   | `/api/auth/register/customer` | public, rate-limited (20/hour per IP)                                |
+| POST   | `/api/auth/register/worker`   | public, rate-limited (20/hour per IP)                                |
+| POST   | `/api/auth/login`             | public, rate-limited (10 failed attempts / 15 min per IP)            |
+| POST   | `/api/auth/logout`            | public (clears the cookie)                                           |
+| GET    | `/api/auth/me`                | any logged-in user (customer or worker)                              |
+| POST   | `/api/jobs`                   | customers: create a draft job                                        |
+| GET    | `/api/jobs`                   | workers: browse open jobs (paginated)                                |
+| GET    | `/api/jobs/mine`              | customers: own jobs, optional `?status=` (paginated)                 |
+| GET    | `/api/jobs/:id`               | owner (any status, with history) or worker (open jobs only)          |
+| PATCH  | `/api/jobs/:id`               | owner: edit (draft: all fields; open: description, skills, deadline) |
+| POST   | `/api/jobs/:id/publish`       | owner: draft to open                                                 |
+| POST   | `/api/jobs/:id/close`         | owner: draft or open to cancelled                                    |
 
 All `/api` routes are also covered by a general rate limit of 300 requests per 15 minutes per IP address.
 

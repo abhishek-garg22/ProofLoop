@@ -1,0 +1,27 @@
+import { Router } from "express";
+import { authenticate } from "../middleware/authenticate.js";
+import { authorize } from "../middleware/authorize.js";
+import {
+  createJob,
+  listJobs,
+  listMyJobs,
+  getJob,
+  updateJob,
+  publishJob,
+  closeJob,
+} from "../controllers/jobController.js";
+
+const router = Router();
+
+// Every job route needs a logged-in user.
+router.use(authenticate);
+
+router.post("/", authorize("customer"), createJob);
+router.get("/", authorize("worker"), listJobs);
+router.get("/mine", authorize("customer"), listMyJobs); // must stay above "/:id"
+router.get("/:id", authorize("customer", "worker"), getJob);
+router.patch("/:id", authorize("customer"), updateJob);
+router.post("/:id/publish", authorize("customer"), publishJob);
+router.post("/:id/close", authorize("customer"), closeJob);
+
+export default router;

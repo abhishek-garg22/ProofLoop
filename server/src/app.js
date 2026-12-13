@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser";
 import { env } from "./config/env.js";
 import healthRoutes from "./routes/healthRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import jobRoutes from "./routes/jobRoutes.js";
 import { apiLimiter } from "./middleware/rateLimiters.js";
 import { requireSameOrigin } from "./middleware/requireSameOrigin.js";
 import { notFound } from "./middleware/notFound.js";
@@ -26,12 +27,18 @@ app.use(helmet());
 app.use(cors({ origin: env.clientUrl, credentials: true }));
 app.use("/api", apiLimiter);
 app.use(requireSameOrigin);
-app.use(express.json({ limit: "10kb" }));
 app.use(cookieParser());
+
+// Job descriptions can be long, and non-English text uses more bytes per character,
+// so the job routes get a larger body limit. Requests parsed here are skipped by the
+// global parser below, which keeps its stricter 10 KB limit for every other route.
+app.use("/api/jobs", express.json({ limit: "32kb" }));
+app.use(express.json({ limit: "10kb" }));
 
 // Routes
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/jobs", jobRoutes);
 
 // Error handling (must come last)
 app.use(notFound);
