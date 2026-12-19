@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { useAuth } from "./hooks/useAuth";
 import LoadingScreen from "./components/LoadingScreen";
@@ -8,8 +9,19 @@ import StatusPage from "./pages/StatusPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import DashboardPage from "./pages/DashboardPage";
-import RoleAreaPage from "./pages/RoleAreaPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import MyJobsPage from "./pages/customer/MyJobsPage";
+import NewJobPage from "./pages/customer/NewJobPage";
+import CustomerJobPage from "./pages/customer/CustomerJobPage";
+import EditJobPage from "./pages/customer/EditJobPage";
+import BrowseJobsPage from "./pages/worker/BrowseJobsPage";
+import WorkerJobPage from "./pages/worker/WorkerJobPage";
+
+// A style reference for the shared components. It only exists while developing
+// (import.meta.env.DEV is false in production builds, so the page is left out).
+const ComponentsPage = import.meta.env.DEV
+  ? lazy(() => import("./pages/dev/ComponentsPage"))
+  : null;
 
 // "/" sends logged-in users to the dashboard and everyone else to the login page.
 function HomeRedirect() {
@@ -33,6 +45,17 @@ function App() {
       <Route path="/" element={<HomeRedirect />} />
       <Route path="/status" element={<StatusPage />} />
 
+      {ComponentsPage && (
+        <Route
+          path="/dev/components"
+          element={
+            <Suspense fallback={<LoadingScreen />}>
+              <ComponentsPage />
+            </Suspense>
+          }
+        />
+      )}
+
       {/* Only for visitors who are not logged in */}
       <Route element={<PublicOnlyRoute />}>
         <Route path="/login" element={<LoginPage />} />
@@ -44,15 +67,26 @@ function App() {
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
 
-          {/* Role-specific areas (the server enforces roles too) */}
+          {/* Customers (the server enforces roles too) */}
           <Route element={<ProtectedRoute allowedRoles={["customer"]} />}>
             <Route
               path="/customer"
-              element={<RoleAreaPage role="customer" />}
+              element={<Navigate to="/customer/jobs" replace />}
             />
+            <Route path="/customer/jobs" element={<MyJobsPage />} />
+            <Route path="/customer/jobs/new" element={<NewJobPage />} />
+            <Route path="/customer/jobs/:id" element={<CustomerJobPage />} />
+            <Route path="/customer/jobs/:id/edit" element={<EditJobPage />} />
           </Route>
+
+          {/* Service providers */}
           <Route element={<ProtectedRoute allowedRoles={["worker"]} />}>
-            <Route path="/worker" element={<RoleAreaPage role="worker" />} />
+            <Route
+              path="/worker"
+              element={<Navigate to="/worker/jobs" replace />}
+            />
+            <Route path="/worker/jobs" element={<BrowseJobsPage />} />
+            <Route path="/worker/jobs/:id" element={<WorkerJobPage />} />
           </Route>
         </Route>
       </Route>

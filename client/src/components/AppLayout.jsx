@@ -1,24 +1,61 @@
 import { useState } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import Logo from "./Logo";
 import Button from "./ui/Button";
 import Alert from "./ui/Alert";
 
-const navLinkClass = ({ isActive }) =>
-  `rounded-md px-3 py-2 text-sm font-medium transition ${
-    isActive
+const linkClass = (active) =>
+  `whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
+    active
       ? "bg-brand-50 text-brand-700"
       : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
   }`;
 
+// The header links for each role. `active` is decided here so that, for example,
+// "My jobs" stays highlighted on a job's detail page but not on "Post a job".
+function getNavItems(isWorker, pathname) {
+  if (isWorker) {
+    return [
+      {
+        to: "/dashboard",
+        label: "Dashboard",
+        active: pathname === "/dashboard",
+      },
+      {
+        to: "/worker/jobs",
+        label: "Find jobs",
+        active: pathname.startsWith("/worker"),
+      },
+      { to: "/status", label: "Status", active: pathname === "/status" },
+    ];
+  }
+
+  return [
+    { to: "/dashboard", label: "Dashboard", active: pathname === "/dashboard" },
+    {
+      to: "/customer/jobs",
+      label: "My jobs",
+      active:
+        pathname.startsWith("/customer/jobs") &&
+        pathname !== "/customer/jobs/new",
+    },
+    {
+      to: "/customer/jobs/new",
+      label: "Post a job",
+      active: pathname === "/customer/jobs/new",
+    },
+    { to: "/status", label: "Status", active: pathname === "/status" },
+  ];
+}
+
 function AppLayout() {
   const { user, isWorker, logout } = useAuth();
+  const { pathname } = useLocation();
   const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState("");
 
-  const areaPath = isWorker ? "/worker" : "/customer";
-  const areaLabel = isWorker ? "Provider area" : "Customer area";
+  const navItems = getNavItems(isWorker, pathname);
 
   const handleLogout = async () => {
     setError("");
@@ -42,17 +79,18 @@ function AppLayout() {
 
           <nav
             aria-label="Main"
-            className="order-3 flex w-full gap-1 sm:order-none sm:w-auto"
+            className="order-3 flex w-full gap-1 overflow-x-auto sm:order-none sm:w-auto"
           >
-            <NavLink to="/dashboard" className={navLinkClass}>
-              Dashboard
-            </NavLink>
-            <NavLink to={areaPath} className={navLinkClass}>
-              {areaLabel}
-            </NavLink>
-            <NavLink to="/status" className={navLinkClass}>
-              Status
-            </NavLink>
+            {navItems.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                aria-current={item.active ? "page" : undefined}
+                className={linkClass(item.active)}
+              >
+                {item.label}
+              </Link>
+            ))}
           </nav>
 
           <div className="flex items-center gap-3">

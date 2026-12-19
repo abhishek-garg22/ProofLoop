@@ -1,112 +1,115 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import Button from "../components/ui/Button";
 
-// Placeholder dashboard: shows who is logged in and offers logout.
-// The real dashboard is built in Stage E.
+function Card({ title, children }) {
+  return (
+    <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+        {title}
+      </h2>
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+function Detail({ label, children }) {
+  return (
+    <div>
+      <dt className="text-xs font-medium text-slate-500">{label}</dt>
+      <dd className="mt-0.5 text-sm text-slate-900">{children}</dd>
+    </div>
+  );
+}
+
 function DashboardPage() {
-  const { user, isWorker, logout } = useAuth();
-  const [error, setError] = useState("");
-  const [loggingOut, setLoggingOut] = useState(false);
+  const { user, isWorker } = useAuth();
 
-  const areaPath = isWorker ? "/worker" : "/customer";
-  const roleLabel = isWorker ? "Service provider" : "Customer";
   const profile = user.workerProfile;
-
-  const handleLogout = async () => {
-    setError("");
-    setLoggingOut(true);
-
-    try {
-      await logout(); // on success the route guard sends the visitor to the login page
-    } catch (err) {
-      setError(err.message);
-      setLoggingOut(false);
-    }
-  };
+  const firstName = user.name.split(" ")[0];
+  const memberSince = new Date(user.createdAt).toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-      <div className="w-full max-w-md rounded-xl bg-white p-8 shadow-md">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900">Dashboard</h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Placeholder page. The final design arrives in Stage E.
+    <div>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-3xl font-bold text-slate-900">
+          Welcome, {firstName}
+        </h1>
+        <span className="rounded-full bg-brand-100 px-3 py-1 text-xs font-medium text-brand-800">
+          {isWorker ? "Service provider" : "Customer"}
+        </span>
+      </div>
+      <p className="mt-2 text-slate-500">
+        Here is an overview of your ProofLoop account.
+      </p>
+
+      <div className="mt-8 grid gap-6 md:grid-cols-2">
+        <Card title="Your profile">
+          <dl className="grid gap-4 sm:grid-cols-2">
+            <Detail label="Name">{user.name}</Detail>
+            <Detail label="Email">{user.email}</Detail>
+            <Detail label="Member since">{memberSince}</Detail>
+
+            {isWorker && profile && (
+              <>
+                <Detail label="Profession">{profile.profession}</Detail>
+                <Detail label="City">{profile.city}</Detail>
+                <Detail label="Phone">{profile.phone}</Detail>
+                {profile.experienceYears != null && (
+                  <Detail label="Experience">
+                    {profile.experienceYears}{" "}
+                    {profile.experienceYears === 1 ? "year" : "years"}
+                  </Detail>
+                )}
+              </>
+            )}
+          </dl>
+        </Card>
+
+        {isWorker ? (
+          <Card title="Find jobs">
+            <p className="text-sm text-slate-600">
+              Browse open jobs posted by customers and see what they need.
             </p>
-          </div>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
-            {roleLabel}
-          </span>
-        </div>
-
-        <dl className="mt-6 space-y-2 text-sm text-slate-700">
-          <div>
-            <dt className="font-semibold text-slate-500">Name</dt>
-            <dd>{user.name}</dd>
-          </div>
-          <div>
-            <dt className="font-semibold text-slate-500">Email</dt>
-            <dd>{user.email}</dd>
-          </div>
-
-          {isWorker && profile && (
-            <>
-              <div>
-                <dt className="font-semibold text-slate-500">Profession</dt>
-                <dd>{profile.profession}</dd>
-              </div>
-              <div>
-                <dt className="font-semibold text-slate-500">City</dt>
-                <dd>{profile.city}</dd>
-              </div>
-              <div>
-                <dt className="font-semibold text-slate-500">Phone</dt>
-                <dd>{profile.phone}</dd>
-              </div>
-              {profile.experienceYears != null && (
-                <div>
-                  <dt className="font-semibold text-slate-500">Experience</dt>
-                  <dd>{profile.experienceYears} years</dd>
-                </div>
-              )}
-            </>
-          )}
-        </dl>
-
-        {error && (
-          <p
-            className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
-            role="alert"
-          >
-            {error}
-          </p>
+            <div className="mt-4">
+              <Button as={Link} to="/worker/jobs">
+                Browse jobs
+              </Button>
+            </div>
+          </Card>
+        ) : (
+          <Card title="My jobs">
+            <p className="text-sm text-slate-600">
+              Post a job, review your drafts and manage the jobs you have
+              published.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Button as={Link} to="/customer/jobs/new">
+                Post a job
+              </Button>
+              <Button as={Link} to="/customer/jobs" variant="secondary">
+                View my jobs
+              </Button>
+            </div>
+          </Card>
         )}
 
-        <div className="mt-6 flex flex-wrap items-center gap-4">
-          <Link
-            to={areaPath}
-            className="text-sm font-medium text-slate-900 underline"
-          >
-            Open your {isWorker ? "service provider" : "customer"} area
-          </Link>
-          <Link
-            to="/status"
-            className="text-sm font-medium text-slate-900 underline"
-          >
-            System status
-          </Link>
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={loggingOut}
-            className="ml-auto rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:opacity-60"
-          >
-            {loggingOut ? "Logging out..." : "Log out"}
-          </button>
-        </div>
+        <Card title="System status">
+          <p className="text-sm text-slate-600">
+            Check that the API and the database are running.
+          </p>
+          <div className="mt-4">
+            <Button as={Link} to="/status" variant="secondary">
+              View status
+            </Button>
+          </div>
+        </Card>
       </div>
-    </main>
+    </div>
   );
 }
 

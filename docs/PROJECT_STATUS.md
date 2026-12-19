@@ -28,13 +28,13 @@ ProofLoop is a MERN application (React + Vite + Tailwind, Node + Express, MongoD
 
 ## Phase 3 stages (job management)
 
-| Stage | Content                                                                                | Status      |
-| ----- | -------------------------------------------------------------------------------------- | ----------- |
-| 3A    | Job model, validation and API (create, list, details, edit, publish, close), 184 tests | Done        |
-| 3B    | Job creation and job discovery frontend                                                | Not started |
-| 3C    | Applications and invitations                                                           | Not started |
-| 3D    | Customer and worker project dashboards                                                 | Not started |
-| 3E    | Search, filtering, pagination UI and final testing                                     | Not started |
+| Stage | Content                                                                                                                         | Status      |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| 3A    | Job model, validation and API (create, list, details, edit, publish, close), 184 tests                                          | Done        |
+| 3B    | Job frontend: customers create, edit, publish, close, list and view jobs with status history; workers browse and view open jobs | Done        |
+| 3C    | Applications and invitations                                                                                                    | Not started |
+| 3D    | Customer and worker project dashboards                                                                                          | Not started |
+| 3E    | Search, filtering, pagination UI and final testing                                                                              | Not started |
 
 ## Test suite (184 backend tests)
 
@@ -87,6 +87,12 @@ The frontend is verified with a manual checklist, `npm run build` and `npm run l
 - The server ignores any status, owner, publish date or history sent by the client.
 - Jobs are paginated (`?page=`, `?limit=`, default 10, maximum 50) and sorted newest first with the id as a tie-breaker.
 - `/api/jobs` accepts bodies up to 32 KB (all other routes stay at 10 KB), so long descriptions in non-English scripts are not rejected.
+- Frontend features follow one layout so later phases plug in without restructuring: `services/<feature>.js` (API calls), `utils/<feature>Options.js` (labels, formatting, rules), `components/<feature>/`, `pages/<role>/`. Shared, feature-neutral pieces live in `components/ui/`, `hooks/useFetch.js`, toasts and `ConfirmDialog`.
+- Screens load data with `useFetch` and update themselves from the server's response after an action. A 409 or 404 on an action means the screen was stale, so it reloads. The status tab and page number live in the URL.
+- Deadlines are calendar dates (UTC): the picker's minimum is tomorrow (UTC) and dates are displayed in UTC so they never shift by a day.
+- The edit form locks the same fields the backend locks (open jobs: title, category and budget) and validates only the fields the user changed. Close and publish use confirmation dialogs (native `<dialog>`).
+- The client linter (oxlint) enforces React's purity rule: components never call `Date`/`Math.random` directly while rendering. Time-dependent values come from helper functions.
+- A development-only page, `/dev/components`, shows every shared UI component (excluded from production builds).
 
 ## Environment variables (`server/.env`)
 
@@ -133,16 +139,22 @@ All `/api` routes are also covered by a general rate limit of 300 requests per 1
 
 ## Frontend routes
 
-| Path          | Page                                                         | Access                                                   |
-| ------------- | ------------------------------------------------------------ | -------------------------------------------------------- |
-| `/`           | redirects to `/dashboard` when logged in, otherwise `/login` | public                                                   |
-| `/login`      | login form                                                   | logged-out visitors only; logged-in users are redirected |
-| `/register`   | registration form (customer or service provider)             | logged-out visitors only                                 |
-| `/dashboard`  | profile overview                                             | any logged-in user                                       |
-| `/customer`   | customer area (placeholder content)                          | customers only                                           |
-| `/worker`     | service provider area (placeholder content)                  | service providers only                                   |
-| `/status`     | health dashboard (API and database status)                   | public                                                   |
-| anything else | "Page not found"                                             | public                                                   |
+| Path                      | Page                                                         | Access                                                   |
+| ------------------------- | ------------------------------------------------------------ | -------------------------------------------------------- |
+| `/`                       | redirects to `/dashboard` when logged in, otherwise `/login` | public                                                   |
+| `/login`, `/register`     | forms                                                        | logged-out visitors only; logged-in users are redirected |
+| `/dashboard`              | profile overview with role-specific shortcuts                | any logged-in user                                       |
+| `/customer`               | redirects to `/customer/jobs`                                | customers                                                |
+| `/customer/jobs`          | My jobs: status tabs, cards, pagination                      | customers                                                |
+| `/customer/jobs/new`      | Post a job (saved as a draft)                                | customers                                                |
+| `/customer/jobs/:id`      | Job details: edit, publish, close, status history            | customers (owner)                                        |
+| `/customer/jobs/:id/edit` | Edit job (fields locked by status)                           | customers (owner)                                        |
+| `/worker`                 | redirects to `/worker/jobs`                                  | service providers                                        |
+| `/worker/jobs`            | Find jobs: open jobs, newest first, pagination               | service providers                                        |
+| `/worker/jobs/:id`        | Job details (open jobs only)                                 | service providers                                        |
+| `/status`                 | health dashboard (API and database status)                   | public                                                   |
+| `/dev/components`         | shared component preview                                     | development builds only                                  |
+| anything else             | "Page not found"                                             | public                                                   |
 
 ## Known limitations
 
@@ -153,7 +165,7 @@ All `/api` routes are also covered by a general rate limit of 300 requests per 1
 - Registration reveals whether an email address is already registered.
 - No check of passwords against common or breached lists.
 - There are no automated frontend tests (the backend has 120).
-- The customer and worker areas contain placeholder content.
+- Workers can browse jobs but cannot apply yet (Phase 3C). There is no search or filtering yet (Phase 3E), and My jobs shows no per-status counts.
 
 ## Next steps
 

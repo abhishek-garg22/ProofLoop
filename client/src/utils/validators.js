@@ -8,7 +8,8 @@ const PASSWORD_MAX_BYTES = 72; // bcrypt only uses the first 72 bytes
 
 const isBlank = (value) => typeof value !== "string" || value.trim() === "";
 
-function checkText(value, label, { min, max } = {}) {
+// Exported so other forms (such as the job form) use the same rule for required text.
+export function checkText(value, label, { min, max } = {}) {
   if (isBlank(value)) return `${label} is required`;
 
   const length = value.trim().length;
