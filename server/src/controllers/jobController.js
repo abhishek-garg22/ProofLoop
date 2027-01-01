@@ -97,7 +97,7 @@ export const listMyJobs = async (req, res) => {
 
 // GET /api/jobs/:id
 // - the owning customer sees the job in ANY status, with its history
-// - a worker sees only OPEN jobs
+// - a worker sees OPEN jobs, and any job that is ASSIGNED to that worker
 // - everyone else gets a 404
 export const getJob = async (req, res) => {
   assertValidJobId(req.params.id);
@@ -107,10 +107,13 @@ export const getJob = async (req, res) => {
     throw ApiError.notFound("Job not found");
   }
 
+  const isWorker = req.user.role === USER_ROLES.WORKER;
   const isOwner =
     req.user.role === USER_ROLES.CUSTOMER && job.customer.equals(req.user._id);
+  const isAssignedToMe =
+    isWorker && Boolean(job.assignedWorker?.equals(req.user._id));
   const isPublicView =
-    req.user.role === USER_ROLES.WORKER && job.status === JOB_STATUSES.OPEN;
+    isWorker && (job.status === JOB_STATUSES.OPEN || isAssignedToMe);
 
   if (!isOwner && !isPublicView) {
     throw ApiError.notFound("Job not found");
@@ -225,8 +228,8 @@ export const publishJob = (req, res) =>
   });
 
 // POST /api/jobs/:id/close  (owner only): draft or open -> cancelled
-// Jobs that are already in progress cannot be closed here; cancelling those will go
-// through the agreement and dispute flows in later phases.
+// Jobs that are already assigned or in progress cannot be closed here; those go through
+// release and the agreement and dispute flows in later phases.
 export const closeJob = (req, res) =>
   changeStatus(req, res, {
     allowedFrom: [JOB_STATUSES.DRAFT, JOB_STATUSES.OPEN],

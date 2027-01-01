@@ -10,6 +10,7 @@ import {
   publishJob,
   closeJob,
 } from "../controllers/jobController.js";
+import { releaseJob } from "../controllers/assignmentController.js";
 
 const router = Router();
 
@@ -23,5 +24,6 @@ router.get("/:id", authorize("customer", "worker"), getJob);
 router.patch("/:id", authorize("customer"), updateJob);
 router.post("/:id/publish", authorize("customer"), publishJob);
 router.post("/:id/close", authorize("customer"), closeJob);
+router.post("/:id/release", authorize("customer"), releaseJob);
 
 export default router;

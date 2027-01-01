@@ -75,9 +75,15 @@ function DashboardPage() {
             <p className="text-sm text-slate-600">
               Browse open jobs posted by customers and see what they need.
             </p>
-            <div className="mt-4">
+            <div className="mt-4 flex flex-wrap gap-3">
               <Button as={Link} to="/worker/jobs">
                 Browse jobs
+              </Button>
+              <Button as={Link} to="/worker/applications" variant="secondary">
+                My applications
+              </Button>
+              <Button as={Link} to="/worker/invitations" variant="secondary">
+                Invitations
               </Button>
             </div>
           </Card>

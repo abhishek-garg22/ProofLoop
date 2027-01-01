@@ -119,6 +119,20 @@ const jobSchema = new mongoose.Schema(
     // Set when the job is published; null while it is a draft.
     publishedAt: { type: Date, default: null },
 
+    // The worker the customer selected (set while the job is assigned or later); null otherwise.
+    assignedWorker: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    // How many applications are currently ACTIVE (pending or selected; withdrawn ones do not
+    // count). Kept up to date inside the same transaction as every application change.
+    applicationCount: { type: Number, default: 0, min: 0 },
+
+    // How many invitations are currently pending. Also used to enforce the per-job limit.
+    pendingInvitationCount: { type: Number, default: 0, min: 0 },
+
     statusHistory: { type: [statusChangeSchema], default: [] },
   },
   { timestamps: true },
@@ -141,8 +155,15 @@ jobSchema.index({ customer: 1, updatedAt: -1, _id: -1 });
 jobSchema.index({ customer: 1, status: 1, updatedAt: -1, _id: -1 });
 jobSchema.index({ status: 1, publishedAt: -1, _id: -1 });
 
-// Public JSON: a clean id, a small customer object ({ id, name } when populated)
-// and NO status history.
+// A reference to a user as { id } (or { id, name } when the user was loaded too).
+const toUserRef = (value) => {
+  if (mongoose.isObjectIdOrHexString(value)) {
+    return { id: String(value) };
+  }
+  return { id: String(value.id ?? value._id), name: value.name };
+};
+
+// Public JSON: a clean id, small user objects, NO status history and no invitation counter.
 jobSchema.set("toJSON", {
   transform: (doc, ret) => {
     if (ret._id) {
@@ -151,22 +172,24 @@ jobSchema.set("toJSON", {
     }
     delete ret.__v;
     delete ret.statusHistory;
+    delete ret.pendingInvitationCount;
 
-    const customer = ret.customer;
-    if (customer) {
-      ret.customer = mongoose.isObjectIdOrHexString(customer)
-        ? { id: String(customer) }
-        : { id: String(customer.id ?? customer._id), name: customer.name };
+    if (ret.customer) {
+      ret.customer = toUserRef(ret.customer);
+    }
+    if (ret.assignedWorker) {
+      ret.assignedWorker = toUserRef(ret.assignedWorker);
     }
 
     return ret;
   },
 });
 
-// What the owning customer sees: the public JSON plus the status history.
+// What the owning customer sees: the public JSON plus the status history and the invitation counter.
 jobSchema.methods.toOwnerJSON = function () {
   const json = this.toJSON();
 
+  json.pendingInvitationCount = this.pendingInvitationCount ?? 0;
   json.statusHistory = (this.statusHistory ?? []).map((entry) => ({
     status: entry.status,
     changedAt: entry.changedAt,

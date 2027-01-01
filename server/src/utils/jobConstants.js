@@ -3,6 +3,7 @@
 export const JOB_STATUSES = Object.freeze({
   DRAFT: "draft",
   OPEN: "open",
+  ASSIGNED: "assigned",
   IN_PROGRESS: "in_progress",
   COMPLETED: "completed",
   CANCELLED: "cancelled",
@@ -10,11 +11,16 @@ export const JOB_STATUSES = Object.freeze({
 
 export const JOB_STATUS_VALUES = Object.freeze(Object.values(JOB_STATUSES));
 
-// Which status may follow which. Later phases move jobs to in_progress (a worker is
-// selected) and completed. completed and cancelled are final.
+// Which status may follow which.
+//   open -> assigned      the customer selects a worker (Phase 3C)
+//   assigned -> open      the customer releases the worker again (Phase 3C)
+//   assigned -> in_progress  both sides accept the agreement (Phase 4)
+// Work only starts through the agreement, so there is no direct open -> in_progress.
+// completed and cancelled are final.
 export const JOB_STATUS_TRANSITIONS = Object.freeze({
   draft: ["open", "cancelled"],
-  open: ["in_progress", "cancelled"],
+  open: ["assigned", "cancelled"],
+  assigned: ["open", "in_progress", "cancelled"],
   in_progress: ["completed", "cancelled"],
   completed: [],
   cancelled: [],
@@ -53,7 +59,8 @@ export const JOB_LIMITS = Object.freeze({
 // Letters, numbers, spaces and . + # / - (for example "node.js", "c++", "ci/cd").
 export const SKILL_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} .+#/-]*$/u;
 
-// Which fields the owner may change, by current status. Statuses not listed are read-only.
+// Which fields the owner may change, by current status. Statuses not listed
+// (assigned, in progress, completed, cancelled) are read-only.
 // Once a job is published its core terms (title, category, budget) are fixed.
 export const EDITABLE_JOB_FIELDS = Object.freeze({
   draft: ["title", "description", "category", "skills", "budget", "deadline"],

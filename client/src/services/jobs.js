@@ -58,3 +58,8 @@ export const listOpenJobs = ({ page, limit } = {}) =>
 
 // GET /api/jobs/:id -> { job } (the owner sees any status; workers only see open jobs)
 export const getJob = (id) => apiRequest(jobPath(id));
+
+// POST /api/jobs/:id/release (assigned -> open; the selected application returns to pending)
+// -> { job, application }
+export const releaseJob = (id) =>
+  apiRequest(`${jobPath(id)}/release`, { method: "POST" });

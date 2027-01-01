@@ -26,6 +26,7 @@ export const JOB_CURRENCIES = [
 export const JOB_STATUSES = {
   draft: { label: "Draft", tone: "slate" },
   open: { label: "Open", tone: "green" },
+  assigned: { label: "Assigned", tone: "amber" },
   in_progress: { label: "In progress", tone: "indigo" },
   completed: { label: "Completed", tone: "teal" },
   cancelled: { label: "Cancelled", tone: "red" },
@@ -34,6 +35,7 @@ export const JOB_STATUSES = {
 export const JOB_STATUS_ORDER = [
   "draft",
   "open",
+  "assigned",
   "in_progress",
   "completed",
   "cancelled",

@@ -121,6 +121,9 @@ userSchema.set("toJSON", {
   },
 });
 
+// The worker directory lists workers sorted by name.
+userSchema.index({ role: 1, name: 1, _id: 1 });
+
 const User = mongoose.model("User", userSchema);
 
 export default User;

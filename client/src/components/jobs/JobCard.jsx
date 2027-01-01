@@ -84,7 +84,11 @@ function JobCard({ job, to, variant = "owner" }) {
                 <span className="truncate">{job.customer?.name}</span>
               </>
             ) : (
-              <span>Updated {formatDate(job.updatedAt)}</span>
+              <span>
+                Updated {formatDate(job.updatedAt)}
+                {(job.status === "open" || job.status === "assigned") &&
+                  ` · ${job.applicationCount ?? 0} applicant${job.applicationCount === 1 ? "" : "s"}`}
+              </span>
             )}
           </div>
         </div>

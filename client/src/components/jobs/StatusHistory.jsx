@@ -5,6 +5,7 @@ import { formatDateTime, getStatusInfo } from "../../utils/jobOptions";
 const EVENT_TEXT = {
   draft: "Created as a draft",
   open: "Published",
+  assigned: "Worker selected",
   in_progress: "Work started",
   completed: "Marked as completed",
   cancelled: "Closed",
@@ -13,6 +14,7 @@ const EVENT_TEXT = {
 const DOT_COLORS = {
   slate: "bg-slate-400",
   green: "bg-green-500",
+  amber: "bg-amber-500",
   indigo: "bg-indigo-500",
   teal: "bg-teal-500",
   red: "bg-red-500",
@@ -37,6 +39,13 @@ function StatusHistory({ history, currentUserId }) {
         {entries.map((entry, index) => {
           const { label, tone } = getStatusInfo(entry.status);
           const isLast = index === entries.length - 1;
+          const chronologicalIndex = history.length - 1 - index;
+
+          // The first "open" is the publication; a later one means the worker was released.
+          const text =
+            entry.status === "open" && chronologicalIndex > 0
+              ? "Worker released, job reopened"
+              : (EVENT_TEXT[entry.status] ?? label);
 
           return (
             <li
@@ -59,7 +68,7 @@ function StatusHistory({ history, currentUserId }) {
 
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-900">
-                  {EVENT_TEXT[entry.status] ?? label}
+                  {text}
                   {index === 0 && <Badge tone="brand">Current</Badge>}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">

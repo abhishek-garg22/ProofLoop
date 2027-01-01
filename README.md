@@ -1,34 +1,45 @@
 # ProofLoop
 
-A full-stack MERN application with secure authentication for two account types: **customers** and **service providers**. The authentication system, the application shell and the security hardening are complete. Job management and other features are planned for later phases.
+_Every commitment has proof. Every action has a record._
+
+A trust and accountability platform for freelance work. Customers post jobs, workers apply or are invited, and the customer selects a worker. Agreements, milestones, evidence and disputes follow in later phases.
 
 ## Features
 
 **Accounts and sessions**
 
-- Registration for customers and service providers (service providers add phone, city, profession and optional experience).
-- Login and logout with a session stored in an **httpOnly cookie** (the token is never readable by JavaScript).
-- The session is restored after a page refresh.
-- Role-based access: the backend enforces roles; the frontend only adjusts what is shown.
+- Registration for customers and service providers (workers add phone, city, profession and optional experience).
+- Login and logout with a session in an **httpOnly cookie** (the token is never readable by JavaScript). The session is restored after a refresh.
+- Role-based access, enforced by the backend. The frontend only adjusts what is shown.
+
+**Jobs (customers)**
+
+- Create, edit, publish and close jobs, with a status history timeline. Editing follows status rules (an open job locks its title, category and budget).
+
+**Hiring workflow (Phase 3C)**
+
+- **Workers** browse open jobs, **apply** with a message and an optional proposed amount, **withdraw**, and apply again later.
+- **Customers** review applicants (name, profession, city, experience, message and offer, never email or phone), **select** one, and can **release** the selection (the application returns to pending and its history is kept).
+- **Invitations:** customers search a privacy-safe **worker directory** and invite workers (up to 10 pending per job). Workers **accept** (which sends an application), **decline**, and customers can **cancel**.
+- Jobs get an **assigned** status while a worker is selected. Assigned jobs are read-only and disappear from Find jobs.
 
 **Application**
 
-- Responsive login, registration and dashboard pages with validation and clear error messages.
-- Protected routes, an app layout with navigation and logout, and a friendly "session expired" notice.
+- Responsive UI with a shared component kit (buttons, forms, badges, toasts, confirmation dialogs, pagination) and a development-only preview at `/dev/components`.
 - A public status page (`/status`) showing API and database health.
 
 **Backend**
 
-- Express API with request validation, centralized error handling, rate limiting and security headers.
-- MongoDB Atlas (free tier) through Mongoose, with a unique index on email.
-- 120 automated backend tests.
+- Express API with validation, centralized error handling, rate limiting and security headers.
+- MongoDB Atlas (free tier) through Mongoose, with unique indexes and **multi-document transactions** for every operation that changes more than one record.
+- 236 automated backend tests.
 
 ## Tech stack
 
-- **Frontend:** React, Vite, Tailwind CSS v4, React Router (native `fetch`, no Axios)
+- **Frontend:** React, Vite, Tailwind CSS v4, React Router (native `fetch`, no Axios), oxlint
 - **Backend:** Node.js, Express 5
 - **Database:** MongoDB Atlas + Mongoose 9
-- **Authentication:** JSON Web Tokens in an httpOnly cookie, passwords hashed with bcrypt (`bcryptjs`)
+- **Authentication:** JSON Web Tokens in an httpOnly cookie, bcrypt (`bcryptjs`)
 - **Testing:** Node's built-in test runner + supertest
 
 Everything used is free. There are no paid services.
@@ -39,30 +50,28 @@ Everything used is free. There are no paid services.
 ProofLoop/
 ├── package.json              root scripts (runs client and server together)
 ├── README.md
-├── docs/PROJECT_STATUS.md    detailed project status and decisions
+├── docs/PROJECT_STATUS.md    detailed status, decisions and next steps
 ├── client/                   React + Vite frontend
-│   ├── index.html
-│   ├── vite.config.js        dev server + proxy of /api to the backend
 │   └── src/
-│       ├── main.jsx, App.jsx, index.css
-│       ├── services/api.js          the only place that talks to the backend
-│       ├── context/                 AuthContext.js, AuthProvider.jsx
-│       ├── hooks/useAuth.js
-│       ├── components/              layouts, route guards, ui/ (Button, FormField, Alert, Spinner)
-│       ├── pages/                   Login, Register, Dashboard, Status, role areas, 403, 404
-│       └── utils/                   validators.js, errors.js
+│       ├── services/                api.js (base requests), jobs, applications, invitations, workers
+│       ├── context/                 AuthContext, AuthProvider, ToastContext, ToastProvider
+│       ├── hooks/                   useAuth, useFetch, useToast
+│       ├── components/              layouts, route guards, ui/ (shared kit),
+│       │                            jobs/, applications/, invitations/, workers/
+│       ├── pages/                   customer/, worker/, Login, Register, Dashboard, Status, 403, 404
+│       └── utils/                   validators, jobOptions, applicationOptions, errors, ...
 └── server/                   Express API
     ├── .env.example          template for server/.env (placeholders only)
     ├── src/
     │   ├── server.js, app.js
     │   ├── config/           env.js (validation), db.js (connection, indexes)
-    │   ├── controllers/      authController.js, healthController.js
+    │   ├── models/           User, Job, Application, Invitation
+    │   ├── controllers/      auth, health, job, application, assignment, invitation, worker
+    │   ├── routes/           one file per resource (plus nested job routes)
     │   ├── middleware/       authenticate, authorize, rateLimiters, requireSameOrigin, errorHandler, notFound
-    │   ├── models/User.js
-    │   ├── routes/           authRoutes.js, healthRoutes.js
-    │   ├── utils/            ApiError.js, constants.js, token.js
-    │   └── validators/authValidators.js
-    └── tests/                120 automated tests
+    │   ├── validators/       auth, job, application, invitation, worker
+    │   └── utils/            constants, transactions, pagination, dates, token, ApiError, ...
+    └── tests/                236 automated tests
 ```
 
 ## Getting started
@@ -82,10 +91,12 @@ npm run install:all
 ### 2. Set up MongoDB Atlas (free tier)
 
 1. Create a project and a free **M0** cluster.
-2. Under **Database Access**, create a database user. Use a password without special characters, or URL-encode them.
+2. Under **Database Access**, create a database user (a password without special characters, or URL-encode them).
 3. Under **Network Access**, add **your current IP address**. Avoid `0.0.0.0/0`.
 4. Under **Connect > Drivers**, copy the connection string and put the database name `proofloop` before the `?`.
 5. Make a second string for tests, identical except that the database name is `proofloop_test`.
+
+Transactions need a replica set. Atlas free clusters are one, and the test suite includes a check that proves transactions roll back on your database.
 
 ### 3. Configure the server
 
@@ -93,13 +104,13 @@ npm run install:all
 Copy-Item server\.env.example server\.env
 ```
 
-Edit `server/.env` and fill in the values (see the table below). Generate a secret for `JWT_SECRET` with:
+Edit `server/.env` (see the table below). Generate `JWT_SECRET` with:
 
 ```powershell
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
-Never commit `server/.env`. It is already listed in `.gitignore`.
+Never commit `server/.env` (it is in `.gitignore`).
 
 ### 4. Run the application
 
@@ -111,7 +122,7 @@ npm run dev
 - API: http://localhost:5000
 - Status page: http://localhost:5173/status
 
-The server log should show `MongoDB connected` and `Indexes ready for "users"`. Restart the server after editing `server/.env`.
+The server log should show `MongoDB connected` and an `Indexes ready for ...` line per collection. Restart the server after editing `server/.env`.
 
 ## Scripts
 
@@ -122,8 +133,8 @@ The server log should show `MongoDB connected` and `Indexes ready for "users"`. 
 | `npm run dev:server` / `npm run dev:client` | Runs only one of them                         |
 | `npm run build`                             | Builds the frontend for production            |
 | `npm start`                                 | Starts the API without auto-restart           |
-| `cd server; npm test`                       | Runs the 120 backend tests                    |
-| `cd client; npm run lint`                   | Lints the frontend                            |
+| `cd server; npm test`                       | Runs the backend tests                        |
+| `cd client; npm run lint`                   | Lints the frontend (oxlint)                   |
 
 ## Environment variables (`server/.env`)
 
@@ -133,7 +144,7 @@ The server log should show `MongoDB connected` and `Indexes ready for "users"`. 
 | `PORT`                | API port (default 5000)                                                                                                      |
 | `CLIENT_URL`          | Exact origin of the frontend, without a trailing slash (default `http://localhost:5173`). Used for CORS and the Origin check |
 | `MONGO_URI`           | Atlas connection string (database `proofloop`)                                                                               |
-| `MONGO_URI_TEST`      | Atlas connection string for tests. The database name **must end with `_test`**, otherwise tests refuse to run                |
+| `MONGO_URI_TEST`      | Atlas connection string for tests. The database name **must end with `_test`**                                               |
 | `JWT_SECRET`          | Random secret of at least 32 characters. Keep it private                                                                     |
 | `JWT_EXPIRES_IN_DAYS` | Session length in days (default 7)                                                                                           |
 
@@ -141,54 +152,94 @@ The server validates these at startup and exits with a clear message if somethin
 
 ## API reference
 
-Errors always look like `{ "message": "...", "errors": { "field": "..." } }` (`errors` appears only for field problems).
+Errors always look like `{ "message": "...", "errors": { "field": "..." } }` (`errors` only for field problems). Lists are paginated with `?page=` and `?limit=` (default 10, maximum 50) and return `{ items, pagination }`. A wrong role returns 403. Someone else's record returns 404.
 
-| Method | Path                          | Access         | Notes                                                               |
-| ------ | ----------------------------- | -------------- | ------------------------------------------------------------------- |
-| GET    | `/api/health`                 | public         | API status (does not touch the database)                            |
-| GET    | `/api/health/db`              | public         | Database connectivity (503 if unreachable)                          |
-| POST   | `/api/auth/register/customer` | public         | `name`, `email`, `password`. Logs the user in                       |
-| POST   | `/api/auth/register/worker`   | public         | Same plus `phone`, `city`, `profession`, optional `experienceYears` |
-| POST   | `/api/auth/login`             | public         | `email`, `password`. Sets the session cookie                        |
-| POST   | `/api/auth/logout`            | public         | Clears the cookie                                                   |
-| GET    | `/api/auth/me`                | logged-in user | Returns the current user                                            |
+**Health and authentication**
 
-Rate limits (per IP address): registration 20 per hour, login 10 failed attempts per 15 minutes, and the whole API 300 requests per 15 minutes.
+| Method | Path                                                                          | Access                |
+| ------ | ----------------------------------------------------------------------------- | --------------------- |
+| GET    | `/api/health`, `/api/health/db`                                               | public                |
+| POST   | `/api/auth/register/customer`, `/api/auth/register/worker`, `/api/auth/login` | public (rate-limited) |
+| POST   | `/api/auth/logout`                                                            | public                |
+| GET    | `/api/auth/me`                                                                | logged in             |
+
+**Jobs**
+
+| Method | Path                                          | Access                                                                               |
+| ------ | --------------------------------------------- | ------------------------------------------------------------------------------------ |
+| POST   | `/api/jobs`                                   | customer: create a draft                                                             |
+| GET    | `/api/jobs`                                   | worker: open jobs, newest first                                                      |
+| GET    | `/api/jobs/mine?status=`                      | customer: own jobs                                                                   |
+| GET    | `/api/jobs/:id`                               | owner (any status, with history), or a worker (open jobs, or a job assigned to them) |
+| PATCH  | `/api/jobs/:id`                               | owner: edit (draft: all fields; open: description, skills, deadline)                 |
+| POST   | `/api/jobs/:id/publish`, `/close`, `/release` | owner: draft to open, draft or open to cancelled, assigned back to open              |
+
+**Applications**
+
+| Method | Path                                    | Access                                        |
+| ------ | --------------------------------------- | --------------------------------------------- |
+| POST   | `/api/jobs/:jobId/applications`         | worker: apply (open jobs only)                |
+| GET    | `/api/jobs/:jobId/applications?status=` | owner: applicants                             |
+| GET    | `/api/applications/mine?status=&job=`   | worker: my applications, with a job summary   |
+| POST   | `/api/applications/:id/withdraw`        | worker (pending only)                         |
+| POST   | `/api/applications/:id/select`          | owner: select an applicant (open to assigned) |
+
+**Invitations and worker directory**
+
+| Method | Path                                      | Access                                                                   |
+| ------ | ----------------------------------------- | ------------------------------------------------------------------------ |
+| POST   | `/api/jobs/:jobId/invitations`            | owner: invite a worker (maximum 10 pending per job)                      |
+| GET    | `/api/jobs/:jobId/invitations?status=`    | owner: invitations sent                                                  |
+| GET    | `/api/invitations/mine?status=&job=`      | worker: my invitations                                                   |
+| POST   | `/api/invitations/:id/accept`, `/decline` | worker                                                                   |
+| POST   | `/api/invitations/:id/cancel`             | owner                                                                    |
+| GET    | `/api/workers?search=&jobId=`             | customer: directory of workers (name, profession, city, experience only) |
+
+Rate limits (per IP): registration 20 per hour, login 10 failed attempts per 15 minutes, the whole API 300 requests per 15 minutes.
 
 ## Frontend routes
 
-| Path                  | Page                                        | Access                   |
-| --------------------- | ------------------------------------------- | ------------------------ |
-| `/`                   | redirects to `/dashboard` or `/login`       | public                   |
-| `/login`, `/register` | forms                                       | logged-out visitors only |
-| `/dashboard`          | profile overview                            | any logged-in user       |
-| `/customer`           | customer area (placeholder content)         | customers only           |
-| `/worker`             | service provider area (placeholder content) | service providers only   |
-| `/status`             | health dashboard                            | public                   |
+| Path                                                   | Page                                                                                    | Access                  |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------- | ----------------------- |
+| `/`                                                    | redirects to `/dashboard` or `/login`                                                   | public                  |
+| `/login`, `/register`                                  | forms                                                                                   | logged-out visitors     |
+| `/dashboard`                                           | profile overview with role shortcuts                                                    | any logged-in user      |
+| `/customer/jobs`, `/customer/jobs/new`                 | my jobs (status tabs), post a job                                                       | customers               |
+| `/customer/jobs/:id`                                   | job details: edit, publish, close, applicants, select and release, invitations, history | customers (owner)       |
+| `/customer/jobs/:id/edit`, `/customer/jobs/:id/invite` | edit form, invite workers                                                               | customers (owner)       |
+| `/worker/jobs`, `/worker/jobs/:id`                     | find jobs; job details with the apply panel                                             | service providers       |
+| `/worker/applications`, `/worker/invitations`          | my applications, my invitations                                                         | service providers       |
+| `/status`                                              | health dashboard                                                                        | public                  |
+| `/dev/components`                                      | shared component preview                                                                | development builds only |
 
-## How authentication works
+## How the hiring workflow behaves
 
-1. Registering or logging in makes the server set an httpOnly cookie containing a signed token that holds only the user id.
-2. The browser sends the cookie automatically. In development, Vite proxies `/api` so the app and API are same-origin.
-3. On every protected request, `authenticate` verifies the token and loads the user and role from MongoDB. Deleted users and role changes take effect immediately.
-4. `authorize(...roles)` rejects the wrong role with 403. The frontend guards only decide what to display.
-5. On page load, the frontend calls `GET /api/auth/me` to restore the session.
+```
+draft -> open -> assigned -> (agreement: Phase 4) -> in_progress -> completed
+            ^        |
+            +-release+        draft or open -> cancelled (close)
+```
+
+- **Select** (job open to assigned, application pending to selected) and **release** (assigned to open, selected back to pending) each change two records in **one transaction**. Release appends to the history, so it reads `pending, selected, pending`.
+- **Accepting an invitation** creates the application (or re-activates a withdrawn one). If the worker already applied, nothing is duplicated.
+- `applicationCount` on a job counts only **active** applications (pending or selected). Withdrawn ones are excluded.
+- Pending invitations stay pending while a job is closed or assigned. They cannot be accepted until the job is open again, but can still be declined or cancelled.
+- A worker can be invited only if they have no active application, and only once per job.
 
 ## Security measures
 
-| Area             | Measure                                                                                                                                   |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Passwords        | bcrypt, cost 12; hash never returned; passwords need 8 or more characters with a letter and a number                                      |
-| Session          | httpOnly cookie, `SameSite=Lax`, `Secure` in production, signed HS256 token with issuer and expiry checks; nothing stored in localStorage |
-| Authorization    | Role set by the server and immutable; enforced by backend middleware; fails closed                                                        |
-| CSRF             | SameSite cookies, JSON-only bodies, POST-only logout, Origin check on all state-changing requests                                         |
-| Input            | Whitelisted fields, type checks that block NoSQL operator payloads, 10 kb body limit                                                      |
-| Enumeration      | Identical login errors with equalized timing                                                                                              |
-| Abuse            | Rate limits on login, registration and the whole API                                                                                      |
-| Headers and CORS | helmet on every response; CORS only for `CLIENT_URL`                                                                                      |
-| Errors           | Generic messages for unexpected errors in production; no stack traces                                                                     |
-| Data integrity   | Unique email index built at startup; a failure to build it stops the server                                                               |
-| Secrets          | `.env` ignored by Git; startup validation of secrets                                                                                      |
+| Area               | Measure                                                                                                                                       |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Passwords          | bcrypt (cost 12); 8 or more characters with a letter and a number                                                                             |
+| Session            | httpOnly cookie, `SameSite=Lax`, `Secure` in production, signed HS256 token; nothing stored in localStorage                                   |
+| Authorization      | Roles set by the server and immutable; enforced by middleware; ownership checks return 404                                                    |
+| Data integrity     | Unique indexes (email, one application and one invitation per worker per job), atomic status changes, transactions, counters checked by tests |
+| Privacy            | The worker directory and applicant lists never expose email or phone                                                                          |
+| CSRF               | SameSite cookies, JSON-only bodies, POST-only state changes, Origin check                                                                     |
+| Input              | Whitelisted fields, type checks that block NoSQL operator payloads, escaped directory search, body limits                                     |
+| Abuse              | Rate limits on login, registration and the whole API; a cap of 10 pending invitations per job                                                 |
+| Headers and errors | helmet on every response; generic messages for unexpected errors in production                                                                |
+| Secrets            | `.env` ignored by Git; startup validation                                                                                                     |
 
 ## Testing
 
@@ -197,38 +248,38 @@ cd server
 npm test
 ```
 
-- 120 tests cover the model, tokens, validators, rate limiters, duplicate-email protection, registration, login, logout, `authenticate`, `authorize`, `/me` and the security layer.
+- **236 backend tests** across authentication, security, jobs, applications, selection, invitations and the worker directory. Concurrency tests check that simultaneous requests cannot break the records, and a shared check verifies that a job's counters match its real applications and invitations.
 - Tests run against a separate `_test` database and refuse to run against any other.
-- The frontend is verified with a manual checklist plus `npm run build` and `npm run lint`.
+- The frontend is verified with `npm run build`, `npm run lint` and manual checklists. There are no automated frontend tests yet.
 
 ## Dependency audit
 
-Last audit: **December 2026**. `npm audit` reports **0 vulnerabilities** for both `server` and `client`. The server uses Mongoose 9 (with MongoDB driver 7.9 or newer) because advisories published in December 2026 for older drivers had no fix on Mongoose 8. Re-run `npm audit` in each folder periodically, and never use `npm audit fix --force`. Review breaking upgrades against their migration guide and run the tests first.
+Last audit: **2026-12-12**, 0 vulnerabilities in `server` and `client` (after upgrading Mongoose to 9.x). No dependencies were added since. Re-run `npm audit` in each folder before any deployment, and never use `npm audit fix --force`.
 
 ## Known limitations
 
-- **No server-side session revocation:** logging out clears the browser's cookie, but a token someone already copied stays valid until it expires. Deleted users are rejected immediately. A future fix needs a version claim in the token.
-- **No email verification or password reset:** these need an email service.
-- **Login throttling is per IP and in memory:** it doesn't stop an attack spread over many addresses, resets on restart, and isn't shared between servers.
-- **Public health endpoints** reveal the environment name, database name, uptime and database latency. Restrict them before real deployment.
-- **Registration reveals whether an email is registered.**
-- **Password policy** has no check against common or breached passwords.
-- **No automated frontend tests** (manual checklist only).
-- The customer and service provider areas are placeholders.
+- **Selecting a worker does not start the work.** Agreements (Phase 4) will move an assigned job to in progress. The `rejected` application status exists but is not used yet.
+- No notifications, messaging, reviews or admin tools yet. Invitations are found on the Invitations page.
+- No search or filtering on Find jobs yet, and no project dashboards (next phase steps).
+- No server-side session revocation: a copied token stays valid until it expires.
+- No email verification or password reset (needs an email service).
+- Login throttling is per IP and in memory (it resets on restart and is not shared between servers).
+- The public health endpoints reveal the environment name, database name, uptime and latency.
+- No automated frontend tests.
 
 ## Deployment checklist (not yet deployed)
 
-- Serve everything over **HTTPS** and set `NODE_ENV=production` (this turns on the `Secure` cookie).
-- Behind a reverse proxy, add `app.set("trust proxy", 1)` in `server/src/app.js`, or all visitors share one IP for rate limiting.
-- Set `CLIENT_URL` to the exact public origin of the site, and serve the frontend and API from the same site.
+- Serve over **HTTPS** and set `NODE_ENV=production` (turns on the `Secure` cookie).
+- Behind a reverse proxy, add `app.set("trust proxy", 1)` in `server/src/app.js`.
+- Set `CLIENT_URL` to the exact public origin, and serve the frontend and API from the same site.
 - Add security headers (CSP, frame protections) on the frontend host.
-- Use a new strong `JWT_SECRET` (changing it logs everyone out) and restrict Atlas Network Access to the server's address.
+- Use a new strong `JWT_SECRET` and restrict Atlas Network Access to the server's address.
 
 ## Troubleshooting
 
 - **`403 Request origin is not allowed`:** open the app at exactly `http://localhost:5173`, or update `CLIENT_URL` and restart the server.
-- **`429` responses:** a rate limit was hit. Restart the dev server to reset the counters, or wait.
+- **`429` responses:** a rate limit was hit. Restart the dev server to reset it, or wait.
 - **Server exits with `Invalid environment configuration`:** the message lists which `server/.env` values to fix.
-- **Server exits with `Failed to create database indexes`:** usually duplicate emails already exist in `users`. Remove the duplicates and restart.
-- **`MongoServerSelectionError`:** your IP isn't in Atlas Network Access, or the connection string is wrong.
+- **Server exits with `Failed to create database indexes`:** usually duplicate data in a collection with a new unique index. Remove the duplicates and restart.
 - **Tests refuse to start:** `MONGO_URI_TEST` must be set and its database name must end with `_test`.
+- **A transaction test fails:** the database must be a replica set (an Atlas cluster is).

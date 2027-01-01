@@ -11,6 +11,9 @@ import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import EmptyState from "../../components/ui/EmptyState";
 import LoadingBlock from "../../components/ui/LoadingBlock";
 import PageHeader from "../../components/ui/PageHeader";
+import ApplicantsSection from "../../components/applications/ApplicantsSection";
+import SelectedWorkerCard from "../../components/applications/SelectedWorkerCard";
+import SentInvitations from "../../components/invitations/SentInvitations";
 import JobDetails from "../../components/jobs/JobDetails";
 import JobStatusBadge from "../../components/jobs/JobStatusBadge";
 import StatusHistory from "../../components/jobs/StatusHistory";
@@ -32,6 +35,10 @@ const STATUS_NOTICES = {
   open: {
     variant: "success",
     text: "This job is published and workers can see it. Its title, category and budget are locked.",
+  },
+  assigned: {
+    variant: "info",
+    text: "A worker has been selected. The job is no longer listed for other workers. Release the worker to open it again.",
   },
   in_progress: { variant: "info", text: "This job is in progress." },
   completed: { variant: "success", text: "This job is completed." },
@@ -64,6 +71,16 @@ function CustomerJobPage() {
   const [dialog, setDialog] = useState(null); // null, "publish" or "close"
   const [acting, setActing] = useState(false);
   const [deadlineProblem, setDeadlineProblem] = useState("");
+
+  // After selecting or releasing a worker: show the job the server returned, or reload when
+  // the screen turned out to be stale (null).
+  const handleJobChanged = (updatedJob) => {
+    if (updatedJob) {
+      setData({ job: updatedJob });
+    } else {
+      reload();
+    }
+  };
 
   // Runs the confirmed action. On success the page shows the job the server returned.
   const runAction = async (name) => {
@@ -129,6 +146,7 @@ function CustomerJobPage() {
   const { job } = data;
   const notice = STATUS_NOTICES[job.status];
   const editPath = `/customer/jobs/${job.id}/edit`;
+  const hasBeenPublished = job.status !== "draft";
 
   // The server only publishes jobs whose deadline is after today, so say so before the user tries.
   const deadlineTooSoon =
@@ -197,7 +215,19 @@ function CustomerJobPage() {
         </Alert>
       )}
 
+      {job.status === "assigned" && (
+        <SelectedWorkerCard job={job} onReleased={handleJobChanged} />
+      )}
+
       <JobDetails job={job} variant="owner">
+        {hasBeenPublished && (
+          <ApplicantsSection
+            key={job.status}
+            job={job}
+            onJobChanged={handleJobChanged}
+          />
+        )}
+        {hasBeenPublished && <SentInvitations job={job} />}
         <StatusHistory history={job.statusHistory} currentUserId={user.id} />
       </JobDetails>
 

@@ -6,6 +6,11 @@ import { env } from "./config/env.js";
 import healthRoutes from "./routes/healthRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import jobRoutes from "./routes/jobRoutes.js";
+import jobApplicationRoutes from "./routes/jobApplicationRoutes.js";
+import jobInvitationRoutes from "./routes/jobInvitationRoutes.js";
+import applicationRoutes from "./routes/applicationRoutes.js";
+import invitationRoutes from "./routes/invitationRoutes.js";
+import workerRoutes from "./routes/workerRoutes.js";
 import { apiLimiter } from "./middleware/rateLimiters.js";
 import { requireSameOrigin } from "./middleware/requireSameOrigin.js";
 import { notFound } from "./middleware/notFound.js";
@@ -38,7 +43,12 @@ app.use(express.json({ limit: "10kb" }));
 // Routes
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/jobs/:jobId/applications", jobApplicationRoutes); // before /api/jobs
+app.use("/api/jobs/:jobId/invitations", jobInvitationRoutes); // before /api/jobs
 app.use("/api/jobs", jobRoutes);
+app.use("/api/applications", applicationRoutes);
+app.use("/api/invitations", invitationRoutes);
+app.use("/api/workers", workerRoutes);
 
 // Error handling (must come last)
 app.use(notFound);
