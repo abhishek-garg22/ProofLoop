@@ -3,13 +3,15 @@ import { authenticate } from "../middleware/authenticate.js";
 import { authorize } from "../middleware/authorize.js";
 import {
   createJob,
-  listJobs,
-  listMyJobs,
   getJob,
   updateJob,
   publishJob,
   closeJob,
 } from "../controllers/jobController.js";
+import {
+  searchMyJobs,
+  searchOpenJobs,
+} from "../controllers/jobSearchController.js";
 import { releaseJob } from "../controllers/assignmentController.js";
 
 const router = Router();
@@ -18,8 +20,8 @@ const router = Router();
 router.use(authenticate);
 
 router.post("/", authorize("customer"), createJob);
-router.get("/", authorize("worker"), listJobs);
-router.get("/mine", authorize("customer"), listMyJobs); // must stay above "/:id"
+router.get("/", authorize("worker"), searchOpenJobs);
+router.get("/mine", authorize("customer"), searchMyJobs); // must stay above "/:id"
 router.get("/:id", authorize("customer", "worker"), getJob);
 router.patch("/:id", authorize("customer"), updateJob);
 router.post("/:id/publish", authorize("customer"), publishJob);
