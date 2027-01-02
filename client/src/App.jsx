@@ -19,6 +19,7 @@ import BrowseJobsPage from "./pages/worker/BrowseJobsPage";
 import WorkerJobPage from "./pages/worker/WorkerJobPage";
 import MyApplicationsPage from "./pages/worker/MyApplicationsPage";
 import InvitationsPage from "./pages/worker/InvitationsPage";
+import MyProjectsPage from "./pages/worker/MyProjectsPage";
 
 // A style reference for the shared components. It only exists while developing
 // (import.meta.env.DEV is false in production builds, so the page is left out).
@@ -99,6 +100,7 @@ function App() {
               element={<MyApplicationsPage />}
             />
             <Route path="/worker/invitations" element={<InvitationsPage />} />
+            <Route path="/worker/projects" element={<MyProjectsPage />} />
           </Route>
         </Route>
       </Route>

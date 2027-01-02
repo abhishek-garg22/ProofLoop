@@ -23,6 +23,11 @@ A trust and accountability platform for freelance work. Customers post jobs, wor
 - **Invitations:** customers search a privacy-safe **worker directory** and invite workers (up to 10 pending per job). Workers **accept** (which sends an application), **decline**, and customers can **cancel**.
 - Jobs get an **assigned** status while a worker is selected. Assigned jobs are read-only and disappear from Find jobs.
 
+**Dashboards (Phase 3D)**
+
+- Customers see live counts (jobs by status, applicants to review, pending invitations), the jobs that need attention, and their active projects.
+- Workers see application and invitation counts, their active projects, and a paginated **My projects** page. Every figure is computed from real records.
+
 **Application**
 
 - Responsive UI with a shared component kit (buttons, forms, badges, toasts, confirmation dialogs, pagination) and a development-only preview at `/dev/components`.
@@ -32,7 +37,7 @@ A trust and accountability platform for freelance work. Customers post jobs, wor
 
 - Express API with validation, centralized error handling, rate limiting and security headers.
 - MongoDB Atlas (free tier) through Mongoose, with unique indexes and **multi-document transactions** for every operation that changes more than one record.
-- 236 automated backend tests.
+- 242 automated backend tests.
 
 ## Tech stack
 
@@ -194,6 +199,14 @@ Errors always look like `{ "message": "...", "errors": { "field": "..." } }` (`e
 | POST   | `/api/invitations/:id/accept`, `/decline` | worker                                                                   |
 | POST   | `/api/invitations/:id/cancel`             | owner                                                                    |
 | GET    | `/api/workers?search=&jobId=`             | customer: directory of workers (name, profession, city, experience only) |
+
+### Dashboards
+
+| Method | Path                      | Who      | Purpose                                                                                                |
+| ------ | ------------------------- | -------- | ------------------------------------------------------------------------------------------------------ |
+| GET    | `/api/dashboard/customer` | customer | Job counts by status, applicants to review, pending invitations, needs-attention list, active projects |
+| GET    | `/api/dashboard/worker`   | worker   | Application counts, answerable invitations, project counts, active projects                            |
+| GET    | `/api/dashboard/projects` | worker   | Jobs assigned to the worker; `?status=assigned\|in_progress\|completed`, paginated                     |
 
 Rate limits (per IP): registration 20 per hour, login 10 failed attempts per 15 minutes, the whole API 300 requests per 15 minutes.
 

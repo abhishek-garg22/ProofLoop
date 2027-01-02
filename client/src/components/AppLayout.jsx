@@ -37,6 +37,11 @@ function getNavItems(isWorker, pathname) {
         label: "Invitations",
         active: pathname.startsWith("/worker/invitations"),
       },
+      {
+        to: "/worker/projects",
+        label: "Projects",
+        active: pathname.startsWith("/worker/projects"),
+      },
       { to: "/status", label: "Status", active: pathname === "/status" },
     ];
   }

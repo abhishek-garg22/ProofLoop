@@ -154,6 +154,8 @@ jobSchema.pre("validate", async function () {
 jobSchema.index({ customer: 1, updatedAt: -1, _id: -1 });
 jobSchema.index({ customer: 1, status: 1, updatedAt: -1, _id: -1 });
 jobSchema.index({ status: 1, publishedAt: -1, _id: -1 });
+// Worker's assigned projects (dashboard and My projects).
+jobSchema.index({ assignedWorker: 1, status: 1, updatedAt: -1, _id: -1 });
 
 // A reference to a user as { id } (or { id, name } when the user was loaded too).
 const toUserRef = (value) => {

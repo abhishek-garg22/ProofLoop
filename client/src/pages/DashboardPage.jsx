@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import Button from "../components/ui/Button";
+import CustomerOverview from "../components/dashboard/CustomerOverview";
+import WorkerOverview from "../components/dashboard/WorkerOverview";
 
 function Card({ title, children }) {
   return (
@@ -44,8 +46,14 @@ function DashboardPage() {
         </span>
       </div>
       <p className="mt-2 text-slate-500">
-        Here is an overview of your ProofLoop account.
+        {isWorker
+          ? "Your applications, invitations and projects at a glance."
+          : "Your jobs, applicants and projects at a glance."}
       </p>
+
+      <div className="mt-8">
+        {isWorker ? <WorkerOverview /> : <CustomerOverview />}
+      </div>
 
       <div className="mt-8 grid gap-6 md:grid-cols-2">
         <Card title="Your profile">
@@ -69,40 +77,6 @@ function DashboardPage() {
             )}
           </dl>
         </Card>
-
-        {isWorker ? (
-          <Card title="Find jobs">
-            <p className="text-sm text-slate-600">
-              Browse open jobs posted by customers and see what they need.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Button as={Link} to="/worker/jobs">
-                Browse jobs
-              </Button>
-              <Button as={Link} to="/worker/applications" variant="secondary">
-                My applications
-              </Button>
-              <Button as={Link} to="/worker/invitations" variant="secondary">
-                Invitations
-              </Button>
-            </div>
-          </Card>
-        ) : (
-          <Card title="My jobs">
-            <p className="text-sm text-slate-600">
-              Post a job, review your drafts and manage the jobs you have
-              published.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Button as={Link} to="/customer/jobs/new">
-                Post a job
-              </Button>
-              <Button as={Link} to="/customer/jobs" variant="secondary">
-                View my jobs
-              </Button>
-            </div>
-          </Card>
-        )}
 
         <Card title="System status">
           <p className="text-sm text-slate-600">

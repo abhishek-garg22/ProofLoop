@@ -9,6 +9,7 @@ import jobRoutes from "./routes/jobRoutes.js";
 import jobApplicationRoutes from "./routes/jobApplicationRoutes.js";
 import jobInvitationRoutes from "./routes/jobInvitationRoutes.js";
 import applicationRoutes from "./routes/applicationRoutes.js";
+import dashboardRoutes from "./routes/dashboardRoutes.js";
 import invitationRoutes from "./routes/invitationRoutes.js";
 import workerRoutes from "./routes/workerRoutes.js";
 import { apiLimiter } from "./middleware/rateLimiters.js";
@@ -47,6 +48,7 @@ app.use("/api/jobs/:jobId/applications", jobApplicationRoutes); // before /api/j
 app.use("/api/jobs/:jobId/invitations", jobInvitationRoutes); // before /api/jobs
 app.use("/api/jobs", jobRoutes);
 app.use("/api/applications", applicationRoutes);
+app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/invitations", invitationRoutes);
 app.use("/api/workers", workerRoutes);
 
