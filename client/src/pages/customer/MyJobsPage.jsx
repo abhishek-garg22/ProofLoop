@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { listMyJobs } from "../../services/jobs";
+import { searchMyJobs } from "../../services/jobSearch";
 import { useFetch } from "../../hooks/useFetch";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
@@ -8,6 +8,12 @@ import LoadingBlock from "../../components/ui/LoadingBlock";
 import PageHeader from "../../components/ui/PageHeader";
 import Pagination from "../../components/ui/Pagination";
 import JobCard from "../../components/jobs/JobCard";
+import JobFilters from "../../components/jobs/JobFilters";
+import {
+  filtersToParams,
+  hasActiveFilters,
+  readFilters,
+} from "../../utils/jobFilters";
 import { JOB_STATUS_ORDER, getStatusInfo } from "../../utils/jobOptions";
 
 const PAGE_SIZE = 9;
@@ -20,17 +26,13 @@ const TABS = [
   })),
 ];
 
-// "?status=open&page=2" (or "" for the first page of everything)
-const buildSearch = (status, page) => {
-  const params = new URLSearchParams();
-  if (status) params.set("status", status);
-  if (page > 1) params.set("page", String(page));
-
-  const query = params.toString();
-  return query ? `?${query}` : "";
-};
-
-function EmptyJobs({ status, total }) {
+function EmptyJobs({
+  status,
+  total,
+  filtersActive,
+  firstPageSearch,
+  clearSearch,
+}) {
   if (total > 0) {
     // The page number is beyond the last page (for example an old bookmark).
     return (
@@ -40,10 +42,24 @@ function EmptyJobs({ status, total }) {
         action={
           <Button
             as={Link}
-            to={{ search: buildSearch(status, 1) }}
+            to={{ search: firstPageSearch }}
             variant="secondary"
           >
             Go to the first page
+          </Button>
+        }
+      />
+    );
+  }
+
+  if (filtersActive) {
+    return (
+      <EmptyState
+        title="No jobs match your search"
+        description="Try different words, or clear the search and filters."
+        action={
+          <Button as={Link} to={{ search: clearSearch }} variant="secondary">
+            Clear search and filters
           </Button>
         }
       />
@@ -80,19 +96,49 @@ function EmptyJobs({ status, total }) {
 function MyJobsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // The tab and the page live in the URL, so reload and the Back button work.
+  // The tab, search, filters, sorting and page all live in the URL.
   const statusParam = searchParams.get("status");
   const status = JOB_STATUS_ORDER.includes(statusParam) ? statusParam : "";
+  const filters = readFilters(searchParams, "mine");
+  const filtersActive = hasActiveFilters(filters, "mine");
+  const filterKey = filtersToParams(filters, "mine").toString();
+
   const pageNumber = Number(searchParams.get("page"));
   const page = Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1;
 
   const { data, error, loading, reload } = useFetch(
-    () => listMyJobs({ status, page, limit: PAGE_SIZE }),
-    `${status}:${page}`,
+    () => searchMyJobs({ ...filters, status, page, limit: PAGE_SIZE }),
+    `${status}|${filterKey}|${page}`,
   );
 
+  // "?status=open&q=logo&page=2", keeping the search and filters unless told otherwise.
+  const buildSearch = ({
+    status: nextStatus,
+    page: nextPage = 1,
+    withFilters = true,
+  }) => {
+    const params = withFilters
+      ? filtersToParams(filters, "mine")
+      : new URLSearchParams();
+    if (nextStatus) params.set("status", nextStatus);
+    if (nextPage > 1) params.set("page", String(nextPage));
+
+    const query = params.toString();
+    return query ? `?${query}` : "";
+  };
+
+  const applyFilters = (next) => {
+    const params = filtersToParams(next, "mine");
+    if (status) params.set("status", status);
+    setSearchParams(params);
+  };
+
+  const clearFilters = () => setSearchParams(status ? { status } : {});
+
   const goToPage = (nextPage) => {
-    setSearchParams(new URLSearchParams(buildSearch(status, nextPage)));
+    setSearchParams(
+      new URLSearchParams(buildSearch({ status, page: nextPage })),
+    );
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -111,6 +157,15 @@ function MyJobsPage() {
         }
       />
 
+      <JobFilters
+        key={filterKey}
+        variant="mine"
+        applied={filters}
+        active={filtersActive}
+        onApply={applyFilters}
+        onClear={clearFilters}
+      />
+
       <nav
         aria-label="Filter jobs by status"
         className="-mb-px mb-6 flex gap-1 overflow-x-auto border-b border-slate-200"
@@ -121,7 +176,7 @@ function MyJobsPage() {
           return (
             <Link
               key={tab.value || "all"}
-              to={{ search: buildSearch(tab.value, 1) }}
+              to={{ search: buildSearch({ status: tab.value }) }}
               aria-current={active ? "page" : undefined}
               className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
                 active
@@ -149,7 +204,13 @@ function MyJobsPage() {
       {!error && !data && <LoadingBlock label="Loading your jobs..." />}
 
       {!error && data && jobs.length === 0 && (
-        <EmptyJobs status={status} total={pagination.total} />
+        <EmptyJobs
+          status={status}
+          total={pagination.total}
+          filtersActive={filtersActive}
+          firstPageSearch={buildSearch({ status })}
+          clearSearch={buildSearch({ status, withFilters: false })}
+        />
       )}
 
       {!error && data && jobs.length > 0 && (
